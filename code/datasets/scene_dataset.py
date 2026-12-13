@@ -145,6 +145,14 @@ class SceneDatasetDN(torch.utils.data.Dataset):
                  mono_depth_type='auto',             # 'depth' | 'disparity' | 'auto'
                  align_cert_thresh=0.8,              # 用于尺度/偏移对齐的高置信度阈值
                  align_min_points=500,
+                 align_max_holdout_error=None,
+                 align_min_depth_factor=0.0,
+                 mono_verify_views=False,
+                 mono_verify_rel_tol=0.05,
+                 mono_verify_min_parallax_deg=2.0,
+                 mono_verify_round_trip_px=2.0,
+                 mono_verify_cert_thresh=0.5,
+                 mono_verify_random_control=False,
                  ):
 
         self.instance_dir = os.path.join('../data', data_dir, 'scan{0}'.format(scan_id))
@@ -269,9 +277,39 @@ class SceneDatasetDN(torch.utils.data.Dataset):
         self.mono_valid_images = []
         self.mono_stats = []
         if use_mono_depth:
-            self._prepare_mono_depth(mono_depth_pattern, mono_depth_type, align_cert_thresh, align_min_points)
+            self._prepare_mono_depth(mono_depth_pattern, mono_depth_type, align_cert_thresh, align_min_points,
+                                     align_max_holdout_error, align_min_depth_factor)
+            if mono_verify_views:
+                self._verify_mono_depth(mono_verify_cert_thresh, mono_verify_rel_tol,
+                                        mono_verify_min_parallax_deg, mono_verify_round_trip_px,
+                                        mono_verify_random_control)
 
-    def _prepare_mono_depth(self, pattern, mono_type, cert_thresh, min_points):
+    def _verify_mono_depth(self, cert_thresh, rel_tol, min_parallax_deg, round_trip_px, random_control):
+        valid = [v.numpy().reshape(-1) > 0.5 for v in self.mono_valid_images]
+        certainty = [m['certainty'].numpy().reshape(-1) for m in self.match_dicts]
+        candidates = [v & (c < cert_thresh) for v, c in zip(valid, certainty)]
+        verified = mono_align.verify_in_other_views(
+            [d.numpy() for d in self.mono_depth_images], valid, candidates,
+            torch.stack(self.intrinsics_all).numpy(), torch.stack(self.pose_all).numpy(),
+            self.img_res, rel_tol, min_parallax_deg, round_trip_px)
+        selected = verified
+        if random_control:
+            selected = mono_align.sample_matched_coverage(candidates, verified, certainty, cert_thresh)
+        label = 'matched random' if random_control else 'verified'
+        for i, mask in enumerate(selected):
+            old_count = int(candidates[i].sum())
+            kept = int(mask.sum())
+            self.mono_valid_images[i] = torch.from_numpy(mask.astype(np.float32)).reshape(-1, 1)
+            self.mono_stats[i].update(verify_candidates=old_count, verify_kept=kept)
+            print(f'[mono][cross-view] image {i}: {kept}/{old_count} candidates {label} '
+                  f'({kept / max(old_count, 1):.1%})')
+        kept = sum(int(mask.sum()) for mask in selected)
+        n_candidates = sum(int(mask.sum()) for mask in candidates)
+        print(f'[mono][cross-view] scan total: {kept}/{n_candidates} candidates {label} '
+              f'({kept / max(n_candidates, 1):.1%})')
+
+    def _prepare_mono_depth(self, pattern, mono_type, cert_thresh, min_points,
+                            max_holdout_error, min_depth_factor):
         mono_paths = sorted(glob(os.path.join(self.instance_dir, pattern)))
         assert len(mono_paths) == self.n_images, \
             'found {} mono depth files with pattern {} but {} images'.format(len(mono_paths), pattern, self.n_images)
@@ -291,12 +329,28 @@ class SceneDatasetDN(torch.utils.data.Dataset):
         self.mono_type = mono_type
 
         for idx in range(self.n_images):
-            res = mono_align.align_with_fallback(monos[idx], z_tris[idx], certs[idx], mono_type,
-                                                 cert_thresh=cert_thresh, min_points=min_points)
+            fit_args = (monos[idx], z_tris[idx], certs[idx], mono_type)
+            fit_options = dict(cert_thresh=cert_thresh, min_points=min_points,
+                               min_depth_factor=min_depth_factor)
+            res = mono_align.align_with_fallback(*fit_args, **fit_options)
             if not res['ok']:
                 print('[mono][WARN] image {}: alignment failed (n_fit={}), mono depth disabled for it'.format(
                     idx, res['n_fit']))
             else:
+                if max_holdout_error is not None:
+                    holdout = mono_align.align_mono_depth(
+                        *fit_args, **{**fit_options, 'cert_thresh': res['cert_thresh']}, holdout=0.2)
+                    error = holdout['absrel_holdout']
+                    coverage = holdout['holdout_valid_fraction']
+                    res['absrel_holdout'] = error
+                    res['holdout_valid_fraction'] = coverage
+                    if not (holdout['ok'] and error <= max_holdout_error and coverage >= 0.9):
+                        res['ok'] = False
+                        res['valid'].fill(False)
+                        print(f'[mono][WARN] image {idx}: holdout error={error:.4f}, '
+                              f'coverage={coverage:.1%}, mono depth disabled for it')
+                    else:
+                        print(f'[mono] image {idx}: holdout error={error:.4f}, coverage={coverage:.1%}')
                 print('[mono] image {}: s={:.4f} t={:.4f} n_fit={} n_inlier={} AbsRel_fit={:.4f} valid={:.1%} '
                       'cert_thresh={}'.format(idx, res['s'], res['t'], res['n_fit'], res['n_inlier'],
                                               res['absrel_fit'], res['valid'].mean(), res['cert_thresh']))

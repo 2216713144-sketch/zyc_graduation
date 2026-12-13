@@ -166,8 +166,11 @@ class MonoSDFLoss(nn.Module):
 
                  # 改进一：单目深度互补监督
                  mono_depth_weight = 0.0,     # 0 表示关闭（即原始 Sparis）
-                 mono_weight_mode = 'soft',   # 'soft' | 'hard' | 'none'
+                 mono_weight_mode = 'soft',   # 'soft' | 'hard' | 'none' | 'gated'
                  mono_min_weight = 0.1,       # 高置信度匹配区域单目损失的保底权重
+                 mono_min_support = 0.0,
+                 mono_use_surface_mask = True,
+                 mono_ramp_steps = 0,
 
                  end_step = -1):
         super().__init__()
@@ -188,19 +191,30 @@ class MonoSDFLoss(nn.Module):
 
         self.use_sampson = use_sampson
 
-        assert mono_weight_mode in ['soft', 'hard', 'none']
+        if mono_weight_mode not in ('soft', 'hard', 'none', 'gated'):
+            raise ValueError(f'Unknown monocular weight mode: {mono_weight_mode}')
+        if mono_weight_mode == 'gated' and not 0 < cert_thresh <= 1:
+            raise ValueError('gated weighting requires cert_thresh in (0, 1]')
+        if not 0 <= mono_min_support <= 1 or mono_ramp_steps < 0:
+            raise ValueError('mono_min_support must be in [0, 1] and mono_ramp_steps must be nonnegative')
         self.mono_depth_weight = mono_depth_weight
         self.mono_weight_mode = mono_weight_mode
         self.mono_min_weight = mono_min_weight
+        self.mono_min_support = mono_min_support
+        self.mono_use_surface_mask = mono_use_surface_mask
+        self.mono_ramp_steps = mono_ramp_steps
         print(f"mono depth loss: weight={mono_depth_weight} mode={mono_weight_mode} min_w={mono_min_weight}")
 
     def get_mono_weight(self, certainty):
-        """根据 RoMa 置信度给单目深度的逐像素可靠性权重（与 datasets/mono_align.complementary_weight 一致）。"""
+        """根据 RoMa 匹配置信度调节单目补充权重。"""
         c = certainty.clamp(0., 1.)
         if self.mono_weight_mode == 'soft':
             return self.mono_min_weight + (1. - self.mono_min_weight) * (1. - c)
         if self.mono_weight_mode == 'hard':
             return torch.where(c < self.cert_thresh, torch.ones_like(c), torch.full_like(c, self.mono_min_weight))
+        if self.mono_weight_mode == 'gated':
+            # 三角深度可用时不叠加单目；阈值以下随匹配置信度平滑减小。
+            return (1.0 - c / self.cert_thresh).clamp_min(0.0)
         return torch.ones_like(c)
 
     def get_mono_depth_loss(self, depth_pred, mono_depth, mono_valid, certainty=None, surface_mask=None):
@@ -213,17 +227,22 @@ class MonoSDFLoss(nn.Module):
         d = depth_pred.reshape(-1)
         m = mono_depth.reshape(-1).to(d.device)
         v = mono_valid.reshape(-1).to(d.device) > 0.5
+        v = v & torch.isfinite(m) & (m > 1e-6) & torch.isfinite(d)
         if surface_mask is not None:
             v = v & surface_mask.reshape(-1).to(d.device)
-        if certainty is None:
+        if certainty is None or self.mono_weight_mode == 'none':
             w = torch.ones_like(d)
         else:
-            w = self.get_mono_weight(certainty.reshape(-1).to(d.device))
-        w = (w * v.float()).detach()
-        if w.sum() < 1e-6:
-            return torch.zeros((), device=d.device), w
-        err = torch.abs(d / m.clamp(min=1e-6) - 1.)
-        return (w * err).sum() / w.sum(), w
+            c = certainty.reshape(-1).to(d.device)
+            v = v & torch.isfinite(c)
+            w = self.get_mono_weight(c)
+        w = torch.where(v, w, 0.).detach()
+        safe_m = torch.where(v, m, 1.)
+        safe_d = torch.where(v, d, 1.)
+        err = torch.abs(safe_d / safe_m - 1.)
+        # 权重总量很小时仍减弱该帧的监督，避免归一化把少数像素重新放大。
+        denominator = w.sum().clamp_min(max(1e-6, self.mono_min_support * d.numel()))
+        return (w * err).sum() / denominator, w
 
     def get_rgb_loss(self,rgb_values, rgb_gt):
         rgb_gt = rgb_gt.reshape(-1, 3)
@@ -339,17 +358,24 @@ class MonoSDFLoss(nn.Module):
         ''' 改进一：单目深度互补监督 '''
         mono_depth_loss = torch.zeros((), device=rgb_loss.device)
         mono_weight_mean = torch.zeros((), device=rgb_loss.device)
+        mono_active_fraction = torch.zeros((), device=rgb_loss.device)
+        mono_depth_weighted = torch.zeros((), device=rgb_loss.device)
         if self.mono_depth_weight > 0 and 'mono_depth' in ground_truth:
             mono_depth_loss, w = self.get_mono_depth_loss(depth_pred,
                                                           ground_truth['mono_depth'],
                                                           ground_truth['mono_valid'],
                                                           ground_truth.get('mono_certainty', None),
-                                                          surface_mask=mask)
+                                                          surface_mask=mask if self.mono_use_surface_mask else ground_truth['mask'] > 0.5)
             mono_weight_mean = w.mean()
-            if not mono_depth_loss.isnan():
-                loss = loss + decay * self.mono_depth_weight * mono_depth_loss
+            mono_active_fraction = (w > 0).float().mean()
+            ramp = min(1.0, self.step / self.mono_ramp_steps) if self.mono_ramp_steps else 1.0
+            if torch.isfinite(mono_depth_loss):
+                mono_depth_weighted = decay * ramp * self.mono_depth_weight * mono_depth_loss
+                loss = loss + mono_depth_weighted
             output['loss'] = loss
         output['mono_depth_loss'] = mono_depth_loss
         output['mono_weight_mean'] = mono_weight_mean
+        output['mono_active_fraction'] = mono_active_fraction
+        output['mono_depth_weighted'] = mono_depth_weighted
 
         return output

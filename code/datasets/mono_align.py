@@ -51,6 +51,99 @@ def tri_points_to_cam_z(points_world, pose_c2w):
     return p_cam[:, 2].astype(np.float32)
 
 
+def verify_in_other_views(depths, valid_masks, candidates, intrinsics, poses, img_res,
+                          rel_tol=0.05, min_parallax_deg=2.0, round_trip_px=2.0):
+    """只保留能被另一已对齐视角印证的候选像素。深度均为相机 z。"""
+    if not 0 < rel_tol < 1 or not 0 < min_parallax_deg < 90 or round_trip_px <= 0:
+        raise ValueError('Invalid cross-view depth verification thresholds')
+
+    h, w = img_res
+    depths = [np.asarray(d, dtype=np.float32).reshape(h, w) for d in depths]
+    valid = [np.asarray(v, dtype=bool).reshape(h, w) & np.isfinite(d) & (d > EPS)
+             for d, v in zip(depths, valid_masks)]
+    intrinsics = np.asarray(intrinsics, dtype=np.float32)[:, :3, :3]
+    inv_intrinsics = np.linalg.inv(intrinsics)
+    poses = np.asarray(poses, dtype=np.float32)
+    rotation, center = poses[:, :3, :3], poses[:, :3, 3]
+    cos_limit = np.cos(np.deg2rad(min_parallax_deg))
+    verified = []
+
+    for i, candidate in enumerate(candidates):
+        mask = np.zeros(h * w, dtype=bool)
+        ids = np.flatnonzero(valid[i].reshape(-1) & np.asarray(candidate, dtype=bool).reshape(-1))
+        y, x = np.divmod(ids, w)
+        uv = np.column_stack((x, y, np.ones_like(x))).astype(np.float32)
+        local_points = (uv @ inv_intrinsics[i].T) * depths[i].reshape(-1)[ids, None]
+        from_source = local_points @ rotation[i].T
+        world_points = from_source + center[i]
+        neighbors = np.argsort(np.linalg.norm(center - center[i], axis=1))
+
+        for j in neighbors:
+            if j == i or not valid[j].any():
+                continue
+            remaining = np.flatnonzero(~mask[ids])
+            if remaining.size == 0:
+                break
+            from_target = world_points[remaining] - center[j]
+            in_target = from_target @ rotation[j]
+            a = from_source[remaining]
+            cos_angle = (a * from_target).sum(axis=1) / np.maximum(
+                np.linalg.norm(a, axis=1) * np.linalg.norm(from_target, axis=1), EPS)
+            keep = (in_target[:, 2] > EPS) & (cos_angle >= 0) & (cos_angle <= cos_limit)
+            remaining, in_target = remaining[keep], in_target[keep]
+            if not remaining.size:
+                continue
+
+            projected = in_target @ intrinsics[j].T
+            px, py = (projected[:, :2] / projected[:, 2:3]).T
+            inside = (px >= 0) & (py >= 0) & (px < w - 1) & (py < h - 1)
+            remaining, in_target = remaining[inside], in_target[inside]
+            px, py = px[inside], py[inside]
+            x0, y0 = px.astype(np.intp), py.astype(np.intp)
+            xs, ys = (x0, x0 + 1, x0, x0 + 1), (y0, y0, y0 + 1, y0 + 1)
+            patch = np.stack([depths[j][yi, xi] for xi, yi in zip(xs, ys)])
+            all_valid = np.logical_and.reduce([valid[j][yi, xi] for xi, yi in zip(xs, ys)])
+            # 深度突变处不插值，避免把前景和背景平均成不存在的表面。
+            z_proj = in_target[:, 2]
+            neighbors_agree = np.ptp(patch, axis=0) <= rel_tol * z_proj
+            dx, dy = px - x0, py - y0
+            z_other = (patch[0] * (1 - dx) * (1 - dy) + patch[1] * dx * (1 - dy)
+                       + patch[2] * (1 - dx) * dy + patch[3] * dx * dy)
+            close = all_valid & neighbors_agree & (np.abs(z_other - z_proj) <= rel_tol * z_proj)
+            if not close.any():
+                continue
+
+            # 从另一张图的深度回投，检查它是否落回原来的像素附近。
+            other_uv = np.column_stack((px[close], py[close], np.ones(close.sum(), np.float32)))
+            other_point = (other_uv @ inv_intrinsics[j].T) * z_other[close, None]
+            back = (other_point @ rotation[j].T + center[j] - center[i]) @ rotation[i]
+            back_projected = back @ intrinsics[i].T
+            back_uv = back_projected[:, :2] / np.maximum(back_projected[:, 2:3], EPS)
+            matched = remaining[close]
+            consistent = (back[:, 2] > EPS) & (np.linalg.norm(back_uv - uv[matched, :2], axis=1) <= round_trip_px)
+            mask[ids[matched[consistent]]] = True
+        verified.append(mask)
+    return verified
+
+
+def sample_matched_coverage(candidates, verified, certainty, cert_thresh, seed=0, bins=20):
+    """随机对照：在每张图、每个置信度区间内保留与验证组同样数量的点。"""
+    rng = np.random.default_rng(seed)
+    samples = []
+    for candidate, reference, c in zip(candidates, verified, certainty):
+        ids = np.flatnonzero(candidate)
+        c = np.asarray(c).reshape(-1)
+        groups = np.clip((c[ids] / cert_thresh * bins).astype(np.intp), 0, bins - 1)
+        mask = np.zeros(reference.size, dtype=bool)
+        for group in range(bins):
+            pool = ids[groups == group]
+            keep = int(reference[pool].sum())
+            if keep:
+                mask[rng.choice(pool, keep, replace=False)] = True
+        samples.append(mask)
+    return samples
+
+
 # ----------------------------------------------------------------------------- 统计工具
 def _pearson(a, b):
     a = a - a.mean()
@@ -60,7 +153,7 @@ def _pearson(a, b):
 
 
 def valid_tri_mask(z_tri, mono, cert, cert_thresh):
-    return np.isfinite(z_tri) & (z_tri > EPS) & np.isfinite(mono) & (cert > cert_thresh)
+    return np.isfinite(z_tri) & (z_tri > EPS) & np.isfinite(mono) & np.isfinite(cert) & (cert > cert_thresh)
 
 
 def detect_mono_type(monos, z_tris, certs, cert_thresh=0.8, max_samples=200000, seed=0):
@@ -122,7 +215,8 @@ def abs_rel(depth, gt):
 
 # ----------------------------------------------------------------------------- 核心：对齐
 def align_mono_depth(mono, z_tri, cert, mono_type, cert_thresh=0.8, min_points=500,
-                     n_iters=3, trim=2.5, holdout=0.0, seed=0, max_depth_factor=3.0):
+                     n_iters=3, trim=2.5, holdout=0.0, seed=0, max_depth_factor=3.0,
+                     min_depth_factor=0.0):
     """
     用高置信度三角测量深度对单目深度做尺度+偏移对齐（鲁棒迭代剔除离群点）。
 
@@ -138,7 +232,8 @@ def align_mono_depth(mono, z_tri, cert, mono_type, cert_thresh=0.8, min_points=5
     N = mono.shape[0]
     out = dict(ok=False, depth=np.zeros(N, np.float32), valid=np.zeros(N, bool), s=np.nan, t=np.nan,
                n_fit=0, n_inlier=0, absrel_fit=np.nan, absrel_holdout=np.nan,
-               absrel_holdout_median_scale=np.nan, mono_type=mono_type, cert_thresh=cert_thresh)
+               absrel_holdout_median_scale=np.nan, holdout_valid_fraction=np.nan,
+               mono_type=mono_type, cert_thresh=cert_thresh)
 
     v = valid_tri_mask(z_tri, mono, cert, cert_thresh)
     idx = np.nonzero(v)[0]
@@ -168,12 +263,15 @@ def align_mono_depth(mono, z_tri, cert, mono_type, cert_thresh=0.8, min_points=5
         if new_inl.sum() < min_points:
             break
         inl = new_inl
-    if s is None or s <= 0:          # 尺度必须为正，否则说明表示错误/拟合失败
+    # 用最终保留的点重拟合，使返回参数和内点统计使用同一组点。
+    s, t = fit_scale_shift(x[inl], y[inl], w[inl])
+    if s is None or not np.isfinite(s) or not np.isfinite(t) or s <= 0:
         return out
 
     depth, dvalid = to_depth(s * mono + t, mono_type)
-    z_max = np.percentile(z, 99) * max_depth_factor
-    dvalid &= np.isfinite(depth) & (depth < z_max)
+    z_max = np.percentile(z[inl], 99) * max_depth_factor
+    z_min = np.median(z[inl]) * min_depth_factor
+    dvalid &= np.isfinite(depth) & (depth >= z_min) & (depth < z_max)
     depth = np.where(dvalid, depth, 0.0).astype(np.float32)
 
     out.update(ok=True, depth=depth, valid=dvalid, s=s, t=t, n_inlier=int(inl.sum()),
@@ -183,6 +281,7 @@ def align_mono_depth(mono, z_tri, cert, mono_type, cert_thresh=0.8, min_points=5
         hz = z_tri[hold_idx]
         hd = depth[hold_idx]
         hv = dvalid[hold_idx]
+        out['holdout_valid_fraction'] = float(hv.mean())
         out['absrel_holdout'] = abs_rel(hd[hv], hz[hv])
         # 基线：只做中值尺度缩放（在深度空间，不处理逆深度/偏移），用来说明“统一表示+仿射对齐”的必要性
         m_fit = mono[idx]
@@ -212,6 +311,8 @@ def complementary_weight(cert, mode='soft', min_weight=0.1, cert_thresh=0.5):
         return min_weight + (1.0 - min_weight) * (1.0 - c)
     if mode == 'hard':
         return np.where(c < cert_thresh, 1.0, min_weight)
+    if mode == 'gated':
+        return np.maximum(0.0, 1.0 - c / cert_thresh)
     if mode == 'none':
         return np.ones_like(c)
     raise ValueError(mode)

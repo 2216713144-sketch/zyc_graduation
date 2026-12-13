@@ -24,6 +24,12 @@ if __name__ == '__main__':
     parser.add_argument('--cancel_vis', default=False, action="store_true",
                         help='If set, cancel visualization in intermediate epochs.')
 
+    parser.add_argument('--seed', type=int, help='Seed model initialization and sampling.')
+    parser.add_argument('--mono_mode', choices=('off', 'uniform', 'gated', 'verified', 'verified_random'),
+                        help='Select the monocular depth ablation arm.')
+    parser.add_argument('--stop_after_epoch', type=int,
+                        help='Save after this many completed epochs without changing the LR schedule.')
+
     opt = parser.parse_args()
 
     torch.cuda.set_device(opt.gpu)
@@ -37,6 +43,9 @@ if __name__ == '__main__':
                                     timestamp=opt.timestamp,
                                     checkpoint=opt.checkpoint,
                                     scan_id=opt.scan_id,
+                                    seed=opt.seed,
+                                    mono_mode=opt.mono_mode,
+                                    stop_after_epoch=opt.stop_after_epoch,
                                     do_vis=not opt.cancel_vis
                                     )
 

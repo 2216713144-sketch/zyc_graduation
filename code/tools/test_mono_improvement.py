@@ -80,15 +80,45 @@ def test_weights():
     check('soft weight range [0.1, 1]', np.isclose(ws[0], 1.0) and np.isclose(ws[-1], 0.1))
     wh = ma.complementary_weight(c, 'hard', 0.1, 0.5)
     check('hard weight complementary to tri cert_mask', np.allclose(wh, [1, 1, 0.1, 0.1, 0.1]))
+    check('gated weights reach zero at the triangulation threshold',
+          np.allclose(ma.complementary_weight(c, 'gated', cert_thresh=0.5), [1., 0.4, 0., 0., 0.]))
+
+
+def test_cross_view_verification():
+    h, w = 24, 32
+    depths = np.full((2, h, w), 2., dtype=np.float32)
+    valid = np.ones_like(depths, dtype=bool)
+    candidates = valid.copy()
+    k = np.repeat(np.array([[[40., 0., 16.], [0., 40., 12.], [0., 0., 1.]]]), 2, axis=0)
+    pose = np.repeat(np.eye(4)[None], 2, axis=0)
+    pose[1, 0, 3] = 0.3
+    args = (valid, candidates, k, pose, (h, w))
+    original = ma.verify_in_other_views(depths, *args)[0].reshape(h, w)
+    check('same plane is verified in the overlapping image area', original[12, 16])
+    check('a point outside the second image is not verified', not original[12, 1])
+    depths[1, 8:16, 6:14] = 1.5
+    occluded = ma.verify_in_other_views(depths, *args)[0].reshape(h, w)
+    check('a nearer surface in the second view blocks verification', not occluded[12, 16])
+    check('the agreeing area is still verified', occluded[5, 16])
+    pose[1] = pose[0]
+    check('a duplicate camera gives no independent parallax', not ma.verify_in_other_views(depths, *args)[0].any())
+
+    certainty = [np.linspace(0, 0.49, h * w)]
+    pool = [candidates[0].ravel()]
+    control = ma.sample_matched_coverage(pool, [original.ravel()], certainty, 0.5)[0]
+    strata = (certainty[0] / 0.5 * 20).astype(int)
+    count = lambda mask: np.bincount(strata[mask], minlength=20)
+    check('random control matches the count in each confidence bin',
+          np.array_equal(count(control), count(original.ravel())) and not np.array_equal(control, original.ravel()))
 
 
 def test_loss_torch():
     try:
         import torch
-        from model.loss import MonoSDFLoss
-    except Exception as e:  # noqa
+    except ModuleNotFoundError as e:
         print('[SKIP] torch loss test ({})'.format(e))
         return
+    from model.loss import MonoSDFLoss
     L = MonoSDFLoss('torch.nn.L1Loss', 0.1, mono_depth_weight=0.05, mono_weight_mode='soft', mono_min_weight=0.1)
     N = 1024
     mono = torch.rand(1, N, 1) * 2 + 1
@@ -108,10 +138,22 @@ def test_loss_torch():
     loss2, w2 = L.get_mono_depth_loss(pred.detach(), mono, torch.zeros_like(valid), cert)
     check('invalid mono -> zero loss, no NaN', loss2.item() == 0 and not torch.isnan(loss2))
 
+    gated = MonoSDFLoss('torch.nn.L1Loss', 0.1, mono_weight_mode='gated', mono_min_support=0.25)
+    pred = torch.tensor([2., 2., 2., float('nan')], requires_grad=True)
+    target = torch.tensor([1., 1., float('inf'), 1.])
+    confidence = torch.tensor([0.45, 0.9, 0.0, float('nan')])
+    loss, weights = gated.get_mono_depth_loss(pred, target, torch.ones_like(target), confidence)
+    loss.backward()
+    check('gated loss ignores reliable matches and nonfinite values, including their gradients',
+          torch.allclose(weights, torch.tensor([0.1, 0., 0., 0.])) and torch.equal(pred.grad[1:], torch.zeros(3)))
+    check('small weight sum is not amplified back into full supervision',
+          abs(loss.item() - 0.1) < 1e-6 and abs(pred.grad[0].item() - 0.1) < 1e-6)
+
 
 if __name__ == '__main__':
     test_alignment()
     test_weights()
+    test_cross_view_verification()
     test_loss_torch()
     print('\nALL PASSED' if not check.failed else '\nSOME TESTS FAILED')
     sys.exit(1 if check.failed else 0)

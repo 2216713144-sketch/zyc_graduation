@@ -1,7 +1,11 @@
 import os
 from datetime import datetime
-from pyhocon import ConfigFactory
+import math
+from pathlib import Path
+import random
+from pyhocon import ConfigFactory, HOCONConverter
 import sys
+import numpy as np
 import torch
 from tqdm import tqdm
 
@@ -9,7 +13,7 @@ import utils.general as utils
 import utils.plots as plt
 from utils import rend_util
 from torch.utils.tensorboard import SummaryWriter
-from model.loss import compute_scale_and_shift
+from model.loss import MonoSDFLoss, compute_scale_and_shift
 from utils.general import BackprojectDepth
 
 
@@ -19,6 +23,29 @@ class MonoSDFTrainRunner():
         torch.set_num_threads(1)
 
         self.conf = ConfigFactory.parse_file(kwargs['conf'])
+        seed = kwargs.get('seed')
+        if seed is not None:
+            self.conf.put('train.seed', seed)
+            random.seed(seed)
+            np.random.seed(seed)
+            torch.manual_seed(seed)
+        mono_mode = kwargs.get('mono_mode')
+        if mono_mode is not None:
+            self.conf.put('dataset.use_mono_depth', mono_mode != 'off')
+            if mono_mode == 'off':
+                self.conf.put('loss.mono_depth_weight', 0.0)
+            else:
+                if self.conf.get_float('loss.mono_depth_weight', default=0.0) <= 0:
+                    raise ValueError('uniform/gated ablation requires a positive mono_depth_weight')
+                self.conf.put('loss.mono_weight_mode', 'none' if mono_mode == 'uniform' else 'gated')
+            if mono_mode in ('verified', 'verified_random'):
+                self.conf.put('dataset.mono_verify_views', True)
+                self.conf.put('dataset.mono_verify_random_control', mono_mode == 'verified_random')
+                self.conf.put('dataset.mono_verify_cert_thresh', self.conf.get_float('loss.cert_thresh', default=0.5))
+                for setting, default in (('rel_tol', 0.05), ('min_parallax_deg', 2.0), ('round_trip_px', 2.0)):
+                    key = f'dataset.mono_verify_{setting}'
+                    self.conf.put(key, self.conf.get_float(key, default=default))
+        self.stop_after_epoch = kwargs.get('stop_after_epoch')
         self.batch_size = kwargs['batch_size']
         self.nepochs = kwargs['nepochs']
         self.exps_folder_name = kwargs['exps_folder_name']
@@ -64,8 +91,6 @@ class MonoSDFTrainRunner():
         utils.mkdir_ifnotexists(os.path.join(self.checkpoints_path, self.optimizer_params_subdir))
         utils.mkdir_ifnotexists(os.path.join(self.checkpoints_path, self.scheduler_params_subdir))
 
-        os.system("""cp -r {0} "{1}" """.format(kwargs['conf'], os.path.join(self.expdir, self.timestamp, 'runconf.conf')))
-
         print('shell command : {0}'.format(' '.join(sys.argv)))
 
         print('Loading data ...')
@@ -73,6 +98,8 @@ class MonoSDFTrainRunner():
         dataset_conf = self.conf.get_config('dataset')
         if kwargs['scan_id'] != -1:
             dataset_conf['scan_id'] = kwargs['scan_id']
+        runconf = Path(self.expdir, self.timestamp, 'runconf.conf')
+        runconf.write_text(HOCONConverter.to_hocon(self.conf) + '\n', encoding='utf-8')
 
         self.train_dataset = utils.get_class(self.conf.get_string('train.dataset_class'))(**dataset_conf)
 
@@ -82,12 +109,14 @@ class MonoSDFTrainRunner():
         # if scan_id < 24 and scan_id > 0: # BlendedMVS, running for 200k iterations
         self.nepochs = int(self.max_total_iters / self.ds_len)
         print('RUNNING FOR {0}'.format(self.nepochs))
+        if self.stop_after_epoch is not None and not 0 < self.stop_after_epoch <= self.nepochs:
+            raise ValueError('--stop_after_epoch must be within the configured training duration')
 
         self.train_dataloader = torch.utils.data.DataLoader(self.train_dataset,
                                                             batch_size=self.batch_size,
                                                             shuffle=True,
                                                             collate_fn=self.train_dataset.collate_fn,
-                                                            num_workers=8)
+                                                            num_workers=self.conf.get_int('train.num_workers', default=8))
         self.plot_dataloader = torch.utils.data.DataLoader(self.train_dataset,
                                                            batch_size=self.conf.get_int('plot.plot_nimgs'),
                                                            shuffle=True,
@@ -141,7 +170,20 @@ class MonoSDFTrainRunner():
 
             data = torch.load(
                 os.path.join(old_checkpnts_dir, self.scheduler_params_subdir, str(kwargs['checkpoint']) + ".pth"))
-            self.scheduler.load_state_dict(data["scheduler_state_dict"])
+            scheduler_state = data['scheduler_state_dict']
+            if not math.isclose(self.scheduler.gamma, scheduler_state['gamma'], rel_tol=0.0, abs_tol=1e-12):
+                message = (f'Checkpoint LR decay {scheduler_state["gamma"]:.12g} differs from '
+                           f'configured decay {self.scheduler.gamma:.12g}')
+                if self.conf.get_bool('train.strict_resume_schedule', default=False):
+                    raise ValueError(message + '; use a checkpoint with the same schedule for this ablation')
+                print('[WARN] ' + message + '; retaining checkpoint schedule')
+            self.scheduler.load_state_dict(scheduler_state)
+        if self.stop_after_epoch is not None and self.start_epoch >= self.stop_after_epoch:
+            raise ValueError('--stop_after_epoch must be after the checkpoint epoch')
+        print(f'LR decay per step: {self.scheduler.gamma:.12g}; starting epoch: {self.start_epoch}; '
+              f'initial LR: {self.scheduler.get_last_lr()}; seed: {seed}')
+        if isinstance(self.loss, MonoSDFLoss):
+            self.loss.step = self.scheduler.last_epoch
 
         self.num_pixels = self.conf.get_int('train.num_pixels')
         self.total_pixels = self.train_dataset.total_pixels
@@ -179,9 +221,11 @@ class MonoSDFTrainRunner():
         print("training...")
         self.writer = SummaryWriter(log_dir=os.path.join(self.plots_dir, 'logs'))
 
-        self.iter_step = 0
+        self.iter_step = self.scheduler.last_epoch
         for epoch in range(self.start_epoch, self.nepochs + 1):
 
+            if epoch == self.stop_after_epoch:
+                break
             if epoch % self.checkpoint_freq == 0:
                 self.save_checkpoints(epoch)
 
@@ -264,6 +308,8 @@ class MonoSDFTrainRunner():
                 self.writer.add_scalar('Loss/tri_depth_loss', loss_output['tri_depth_loss'].item(), self.iter_step)
                 self.writer.add_scalar('Loss/mono_depth_loss', loss_output['mono_depth_loss'].item(), self.iter_step)
                 self.writer.add_scalar('Statistics/mono_weight_mean', loss_output['mono_weight_mean'].item(), self.iter_step)
+                self.writer.add_scalar('Statistics/mono_active_fraction', loss_output['mono_active_fraction'].item(), self.iter_step)
+                self.writer.add_scalar('Loss/mono_depth_weighted', loss_output['mono_depth_weighted'].item(), self.iter_step)
 
                 self.writer.add_scalar('Statistics/beta', self.model.density.get_beta().item(), self.iter_step) # module.
                 self.writer.add_scalar('Statistics/alpha', 1. / self.model.density.get_beta().item(), self.iter_step) # module.
@@ -278,6 +324,7 @@ class MonoSDFTrainRunner():
                 self.scheduler.step()
 
         self.save_checkpoints(epoch)
+        self.writer.close()
 
 
     def get_plot_data(self, model_input, model_outputs, pose, rgb_gt, normal_gt, depth_gt):
