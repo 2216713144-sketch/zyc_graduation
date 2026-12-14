@@ -153,6 +153,7 @@ class SceneDatasetDN(torch.utils.data.Dataset):
                  mono_verify_round_trip_px=2.0,
                  mono_verify_cert_thresh=0.5,
                  mono_verify_random_control=False,
+                 mono_plane_regions=None,
                  ):
 
         self.instance_dir = os.path.join('../data', data_dir, 'scan{0}'.format(scan_id))
@@ -282,9 +283,10 @@ class SceneDatasetDN(torch.utils.data.Dataset):
             if mono_verify_views:
                 self._verify_mono_depth(mono_verify_cert_thresh, mono_verify_rel_tol,
                                         mono_verify_min_parallax_deg, mono_verify_round_trip_px,
-                                        mono_verify_random_control)
+                                        mono_verify_random_control, mono_plane_regions, scan_id)
 
-    def _verify_mono_depth(self, cert_thresh, rel_tol, min_parallax_deg, round_trip_px, random_control):
+    def _verify_mono_depth(self, cert_thresh, rel_tol, min_parallax_deg, round_trip_px, random_control,
+                           plane_regions, scan_id):
         valid = [v.numpy().reshape(-1) > 0.5 for v in self.mono_valid_images]
         certainty = [m['certainty'].numpy().reshape(-1) for m in self.match_dicts]
         candidates = [v & (c < cert_thresh) for v, c in zip(valid, certainty)]
@@ -307,6 +309,20 @@ class SceneDatasetDN(torch.utils.data.Dataset):
         n_candidates = sum(int(mask.sum()) for mask in candidates)
         print(f'[mono][cross-view] scan total: {kept}/{n_candidates} candidates {label} '
               f'({kept / max(n_candidates, 1):.1%})')
+        if plane_regions:
+            from datasets import mono_plane
+            regions = mono_plane.load_regions(plane_regions, scan_id, self.img_res, self.n_images)
+            targets, self.mono_plane_stats = mono_plane.fill_planes(
+                [d.numpy().reshape(-1) for d in self.mono_depth_images], valid, verified, certainty,
+                torch.stack(self.intrinsics_all).numpy(), torch.stack(self.pose_all).numpy(),
+                self.img_res, regions, cert_thresh)
+            for name, result in self.mono_plane_stats.items():
+                print(f'[mono][plane] {name}: {result}')
+            for i, target in enumerate(targets):
+                target = torch.from_numpy(target).reshape(-1, 1)
+                add = target > 0
+                self.mono_depth_images[i] = torch.where(add, target, self.mono_depth_images[i])
+                self.mono_valid_images[i][add] = 1
 
     def _prepare_mono_depth(self, pattern, mono_type, cert_thresh, min_points,
                             max_holdout_error, min_depth_factor):

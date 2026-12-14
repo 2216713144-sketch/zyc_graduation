@@ -38,13 +38,19 @@ class MonoSDFTrainRunner():
                 if self.conf.get_float('loss.mono_depth_weight', default=0.0) <= 0:
                     raise ValueError('uniform/gated ablation requires a positive mono_depth_weight')
                 self.conf.put('loss.mono_weight_mode', 'none' if mono_mode == 'uniform' else 'gated')
-            if mono_mode in ('verified', 'verified_random'):
+            if mono_mode in ('verified', 'verified_random', 'verified_plane'):
                 self.conf.put('dataset.mono_verify_views', True)
                 self.conf.put('dataset.mono_verify_random_control', mono_mode == 'verified_random')
                 self.conf.put('dataset.mono_verify_cert_thresh', self.conf.get_float('loss.cert_thresh', default=0.5))
                 for setting, default in (('rel_tol', 0.05), ('min_parallax_deg', 2.0), ('round_trip_px', 2.0)):
                     key = f'dataset.mono_verify_{setting}'
                     self.conf.put(key, self.conf.get_float(key, default=default))
+            else:
+                self.conf.put('dataset.mono_verify_views', False)
+                self.conf.put('dataset.mono_verify_random_control', False)
+            if mono_mode == 'verified_plane':
+                regions = kwargs.get('mono_plane_regions') or 'confs/scan710_plane_regions.json'
+                self.conf.put('dataset.mono_plane_regions', regions)
         self.stop_after_epoch = kwargs.get('stop_after_epoch')
         self.batch_size = kwargs['batch_size']
         self.nepochs = kwargs['nepochs']

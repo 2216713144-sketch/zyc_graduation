@@ -20,7 +20,8 @@ from utils.plots import get_surface_trace
 
 
 ARMS = {'off': 'Sparis', 'uniform': 'Uniform mono', 'gated': 'Confidence gated',
-        'verified': 'Cross-view verified', 'verified_random': 'Matched random'}
+        'verified': 'Cross-view verified', 'verified_random': 'Matched random',
+        'verified_plane': 'Verified + plane fill'}
 METRICS = {
     'Statistics/psnr': 'Training PSNR (dB)',
     'Loss/color_loss': 'Training RGB L1',
@@ -44,7 +45,7 @@ def read_runs(root):
         baseline_controls = (config['train'], config['model'], config['plot'],
                              {k: v for k, v in config['loss'].items() if not k.startswith('mono_')},
                              {k: v for k, v in config['dataset'].items()
-                              if k != 'use_mono_depth' and not k.startswith('mono_verify_')})
+                              if k != 'use_mono_depth' and not k.startswith(('mono_verify_', 'mono_plane_'))})
         if common is None:
             common = baseline_controls
         if common != baseline_controls:
@@ -68,11 +69,15 @@ def read_runs(root):
         assert run['hashes'] == runs['off']['hashes'], 'Initial checkpoint hashes differ.'
         assert np.array_equal(run['series']['Statistics/lr1'], runs['off']['series']['Statistics/lr1'])
     if 'verified' in runs:
-        assert runs['verified']['config']['loss'] == runs['gated']['config']['loss'], 'Verification must use the same loss.'
+        if 'gated' in runs:
+            assert runs['verified']['config']['loss'] == runs['gated']['config']['loss'], 'Verification must use the same loss.'
         assert runs['verified']['config'].get_bool('dataset.mono_verify_views')
     if 'verified_random' in runs:
         assert runs['verified_random']['config']['loss'] == runs['verified']['config']['loss']
         assert runs['verified_random']['config'].get_bool('dataset.mono_verify_random_control')
+    if 'verified_plane' in runs:
+        assert runs['verified_plane']['config']['loss'] == runs['verified']['config']['loss']
+        assert runs['verified_plane']['config'].get_string('dataset.mono_plane_regions')
     return runs
 
 

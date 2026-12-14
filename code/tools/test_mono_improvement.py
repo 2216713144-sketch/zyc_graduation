@@ -150,10 +150,37 @@ def test_loss_torch():
           abs(loss.item() - 0.1) < 1e-6 and abs(pred.grad[0].item() - 0.1) < 1e-6)
 
 
+def test_plane_fill():
+    from datasets import mono_plane
+
+    h = w = 64
+    k = np.repeat(np.array([[[50., 0., 32.], [0., 50., 32.], [0., 0., 1.]]]), 2, axis=0)
+    pose = np.repeat(np.eye(4)[None], 2, axis=0)
+    pose[1, 0, 3] = 0.2
+    y, x = np.mgrid[:h, :w]
+    roi = ((x >= 5) & (x < 59) & (y >= 5) & (y < 59)).ravel()
+    anchors = [((x < 26) | (x >= 39)).ravel() & roi for _ in range(2)]
+    depth = [np.full(h * w, 2.0) for _ in range(2)]
+    depth[0][32 * w + 32] = 1.0  # nearer foreground object
+    valid = [np.ones(h * w, dtype=bool) for _ in range(2)]
+    conf = [np.zeros(h * w) for _ in range(2)]
+    regions = {'plane': {0: roi, 1: roi}}
+    args = (conf, k, pose, (h, w), regions)
+    result, stats = mono_plane.fill_planes(depth, valid, anchors, *args)
+    check('plane fills the interior gap', np.isclose(result[0][30 * w + 32], 2.0))
+    check('plane preserves confirmed points and skips an occluder',
+          not result[0][anchors[0]].any() and result[0][32 * w + 32] == 0)
+    check('plane fill is restricted to the annotated region', not result[0][~roi].any())
+    anchors[1].fill(False)
+    result, _ = mono_plane.fill_planes(depth, valid, anchors, *args)
+    check('plane is skipped without support in two views', not any(x.any() for x in result))
+
+
 if __name__ == '__main__':
     test_alignment()
     test_weights()
     test_cross_view_verification()
     test_loss_torch()
+    test_plane_fill()
     print('\nALL PASSED' if not check.failed else '\nSOME TESTS FAILED')
     sys.exit(1 if check.failed else 0)

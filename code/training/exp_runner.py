@@ -25,8 +25,9 @@ if __name__ == '__main__':
                         help='If set, cancel visualization in intermediate epochs.')
 
     parser.add_argument('--seed', type=int, help='Seed model initialization and sampling.')
-    parser.add_argument('--mono_mode', choices=('off', 'uniform', 'gated', 'verified', 'verified_random'),
+    parser.add_argument('--mono_mode', choices=('off', 'uniform', 'gated', 'verified', 'verified_random', 'verified_plane'),
                         help='Select the monocular depth ablation arm.')
+    parser.add_argument('--mono_plane_regions', help='RGB region annotations for verified_plane.')
     parser.add_argument('--stop_after_epoch', type=int,
                         help='Save after this many completed epochs without changing the LR schedule.')
 
@@ -45,6 +46,7 @@ if __name__ == '__main__':
                                     scan_id=opt.scan_id,
                                     seed=opt.seed,
                                     mono_mode=opt.mono_mode,
+                                    mono_plane_regions=opt.mono_plane_regions,
                                     stop_after_epoch=opt.stop_after_epoch,
                                     do_vis=not opt.cancel_vis
                                     )
