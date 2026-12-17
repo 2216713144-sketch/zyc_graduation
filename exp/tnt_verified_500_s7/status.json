@@ -1,0 +1,48 @@
+﻿{
+    "mode":  "verified",
+    "seed":  7,
+    "epochs":  500,
+    "run_order":  [
+                      "Barn",
+                      "Courthouse",
+                      "Church"
+                  ],
+    "status":  "complete",
+    "scenes":  {
+                   "Barn":  {
+                                "scan_id":  2,
+                                "conf":  "confs/outdoor_building_mono.conf",
+                                "exp_prefix":  "outdoor_building_mono",
+                                "status":  "complete",
+                                "log":  "D:\\learn\\exercitation\\zyc_graduation\\exp\\tnt_verified_500_s7\\Barn_verified.log",
+                                "started_at":  "2026-12-15T11:09:04.7170124+08:00",
+                                "directory":  "D:\\learn\\exercitation\\zyc_graduation\\exp\\tnt_verified_500_s7\\outdoor_building_mono_verified_2\\2026_12_15_11_09_13",
+                                "completed_at":  "2026-12-15T14:16:59.2240539+08:00",
+                                "init_hash_matched":  true
+                            },
+                   "Courthouse":  {
+                                      "scan_id":  3,
+                                      "conf":  "confs/outdoor_building_mono.conf",
+                                      "exp_prefix":  "outdoor_building_mono",
+                                      "status":  "complete",
+                                      "log":  "D:\\learn\\exercitation\\zyc_graduation\\exp\\tnt_verified_500_s7\\Courthouse_verified_resume300.log",
+                                      "started_at":  "2026-12-16T14:57:38.2752764+08:00",
+                                      "resumed_from":  "2026_12_15_14_17_29@300",
+                                      "directory":  "D:\\learn\\exercitation\\zyc_graduation\\exp\\tnt_verified_500_s7\\outdoor_building_mono_verified_3\\2026_12_16_14_58_10",
+                                      "completed_at":  "2026-12-16T16:03:52.5911797+08:00",
+                                      "init_hash_matched":  true
+                                  },
+                   "Church":  {
+                                  "scan_id":  1,
+                                  "conf":  "confs/church_mono.conf",
+                                  "exp_prefix":  "church_mono",
+                                  "status":  "complete",
+                                  "log":  "D:\\learn\\exercitation\\zyc_graduation\\exp\\tnt_verified_500_s7\\Church_verified.log",
+                                  "started_at":  "2026-12-16T16:03:52.5956322+08:00",
+                                  "directory":  "D:\\learn\\exercitation\\zyc_graduation\\exp\\tnt_verified_500_s7\\church_mono_verified_1\\2026_12_16_16_04_22",
+                                  "completed_at":  "2026-12-16T19:40:56.7739620+08:00",
+                                  "init_hash_matched":  true
+                              }
+               },
+    "completed_at":  "2026-12-16T19:40:56.7779489+08:00"
+}

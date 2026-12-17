@@ -1,0 +1,34 @@
+{
+  "scan": 710,
+  "seed": 7,
+  "epochs": 200,
+  "run_order": [
+    "off",
+    "verified",
+    "verified_plane"
+  ],
+  "status": "complete",
+  "arms": {
+    "off": {
+      "status": "complete",
+      "log": "D:\\learn\\exercitation\\zyc_graduation\\exp\\scan710_plane_200_s7\\off.log",
+      "started_at": "2026-12-14T12:21:49.0429978+08:00",
+      "directory": "D:\\learn\\exercitation\\zyc_graduation\\exp\\scan710_plane_200_s7\\scannet_mono_ablation_off_710\\2026_12_14_12_22_00",
+      "completed_at": "2026-12-14T12:44:36.8806422+08:00"
+    },
+    "verified": {
+      "status": "complete",
+      "log": "D:\\learn\\exercitation\\zyc_graduation\\exp\\scan710_plane_200_s7\\verified.log",
+      "started_at": "2026-12-14T12:44:36.8835316+08:00",
+      "directory": "D:\\learn\\exercitation\\zyc_graduation\\exp\\scan710_plane_200_s7\\scannet_mono_ablation_verified_710\\2026_12_14_12_44_47",
+      "completed_at": "2026-12-14T13:13:23.4442219+08:00"
+    },
+    "verified_plane": {
+      "status": "complete",
+      "log": "D:\\learn\\exercitation\\zyc_graduation\\exp\\scan710_plane_200_s7\\verified_plane.log",
+      "started_at": "2026-12-14T13:13:27.1850705+08:00",
+      "directory": "D:\\learn\\exercitation\\zyc_graduation\\exp\\scan710_plane_200_s7\\scannet_mono_ablation_verified_plane_710\\2026_12_14_13_13_37",
+      "completed_at": "2026-12-14T13:38:36.9625905+08:00"
+    }
+  }
+}

@@ -1,0 +1,315 @@
+{
+  "reference": "Local paired depth/*.npy, in meters; excluded from plane fits and training",
+  "sampling_stride_px": 5,
+  "surface_search_max_m": 3.180000066757202,
+  "coverage_tolerance_m": 0.05,
+  "plane_fit": {
+    "wall_left_of_curtain": {
+      "anchors": 1795,
+      "anchors_by_view": {
+        "14": 820,
+        "15": 975
+      },
+      "filled_by_view": {
+        "14": 22184,
+        "15": 30033
+      },
+      "status": "fit",
+      "filled": 52217,
+      "normal": [
+        0.20311340225126198,
+        0.9426254571943785,
+        -0.26495696494903676
+      ],
+      "center": [
+        0.009914565662474908,
+        -0.5334565523690462,
+        -0.10290847559300786
+      ],
+      "inliers": 1085
+    },
+    "exposed_floor": {
+      "anchors": 0,
+      "anchors_by_view": {
+        "4": 0,
+        "9": 0,
+        "13": 0
+      },
+      "filled_by_view": {
+        "4": 0,
+        "9": 0,
+        "13": 0
+      },
+      "status": "insufficient verified support",
+      "filled": 0
+    }
+  },
+  "plane_targets_vs_reference": {
+    "wall_left_of_curtain": {
+      "count": 2094,
+      "within_5cm": 966,
+      "within_5cm_fraction": 0.46131805157593125,
+      "no_hit": 0,
+      "misplaced": 1128,
+      "recovered_vs_baseline": 0,
+      "recovered_no_hit": 0,
+      "lost_vs_baseline": 0,
+      "median_signed_cm": 2.4174392223358154,
+      "median_absolute_cm": 5.359315872192383
+    },
+    "exposed_floor": {
+      "count": 0
+    }
+  },
+  "metrics": {
+    "wall_left_of_curtain": {
+      "whole_region": {
+        "off": {
+          "count": 5896,
+          "within_5cm": 5214,
+          "within_5cm_fraction": 0.8843283582089553,
+          "no_hit": 0,
+          "misplaced": 682,
+          "recovered_vs_baseline": 0,
+          "recovered_no_hit": 0,
+          "lost_vs_baseline": 0,
+          "median_signed_cm": -1.5641868114471436,
+          "median_absolute_cm": 1.6132831573486328,
+          "any_surface_within_5cm": 5214
+        },
+        "verified": {
+          "count": 5896,
+          "within_5cm": 4923,
+          "within_5cm_fraction": 0.8349728629579376,
+          "no_hit": 0,
+          "misplaced": 973,
+          "recovered_vs_baseline": 0,
+          "recovered_no_hit": 0,
+          "lost_vs_baseline": 291,
+          "median_signed_cm": -2.2365450859069824,
+          "median_absolute_cm": 2.2365450859069824,
+          "any_surface_within_5cm": 4923
+        },
+        "verified_plane": {
+          "count": 5896,
+          "within_5cm": 5399,
+          "within_5cm_fraction": 0.9157055630936228,
+          "no_hit": 0,
+          "misplaced": 497,
+          "recovered_vs_baseline": 185,
+          "recovered_no_hit": 0,
+          "lost_vs_baseline": 0,
+          "median_signed_cm": -0.8667588233947754,
+          "median_absolute_cm": 1.280146837234497,
+          "any_surface_within_5cm": 5399
+        }
+      },
+      "weak_unconfirmed": {
+        "off": {
+          "count": 4082,
+          "within_5cm": 3529,
+          "within_5cm_fraction": 0.8645271925526703,
+          "no_hit": 0,
+          "misplaced": 553,
+          "recovered_vs_baseline": 0,
+          "recovered_no_hit": 0,
+          "lost_vs_baseline": 0,
+          "median_signed_cm": -1.7333686351776123,
+          "median_absolute_cm": 1.7625868320465088,
+          "any_surface_within_5cm": 3529
+        },
+        "verified": {
+          "count": 4082,
+          "within_5cm": 3316,
+          "within_5cm_fraction": 0.8123468887800098,
+          "no_hit": 0,
+          "misplaced": 766,
+          "recovered_vs_baseline": 0,
+          "recovered_no_hit": 0,
+          "lost_vs_baseline": 213,
+          "median_signed_cm": -2.405637502670288,
+          "median_absolute_cm": 2.405637502670288,
+          "any_surface_within_5cm": 3316
+        },
+        "verified_plane": {
+          "count": 4082,
+          "within_5cm": 3680,
+          "within_5cm_fraction": 0.9015188633023028,
+          "no_hit": 0,
+          "misplaced": 402,
+          "recovered_vs_baseline": 151,
+          "recovered_no_hit": 0,
+          "lost_vs_baseline": 0,
+          "median_signed_cm": -1.05857253074646,
+          "median_absolute_cm": 1.368194818496704,
+          "any_surface_within_5cm": 3680
+        }
+      },
+      "plane_added_only": {
+        "off": {
+          "count": 2094,
+          "within_5cm": 2000,
+          "within_5cm_fraction": 0.9551098376313276,
+          "no_hit": 0,
+          "misplaced": 94,
+          "recovered_vs_baseline": 0,
+          "recovered_no_hit": 0,
+          "lost_vs_baseline": 0,
+          "median_signed_cm": -1.6171932220458984,
+          "median_absolute_cm": 1.6485273838043213,
+          "any_surface_within_5cm": 2000
+        },
+        "verified": {
+          "count": 2094,
+          "within_5cm": 1900,
+          "within_5cm_fraction": 0.9073543457497613,
+          "no_hit": 0,
+          "misplaced": 194,
+          "recovered_vs_baseline": 0,
+          "recovered_no_hit": 0,
+          "lost_vs_baseline": 100,
+          "median_signed_cm": -2.217966318130493,
+          "median_absolute_cm": 2.217966318130493,
+          "any_surface_within_5cm": 1900
+        },
+        "verified_plane": {
+          "count": 2094,
+          "within_5cm": 2046,
+          "within_5cm_fraction": 0.9770773638968482,
+          "no_hit": 0,
+          "misplaced": 48,
+          "recovered_vs_baseline": 46,
+          "recovered_no_hit": 0,
+          "lost_vs_baseline": 0,
+          "median_signed_cm": -0.7328808307647705,
+          "median_absolute_cm": 1.2755334377288818,
+          "any_surface_within_5cm": 2046
+        }
+      }
+    },
+    "exposed_floor": {
+      "whole_region": {
+        "off": {
+          "count": 3644,
+          "within_5cm": 0,
+          "within_5cm_fraction": 0.0,
+          "no_hit": 0,
+          "misplaced": 3644,
+          "recovered_vs_baseline": 0,
+          "recovered_no_hit": 0,
+          "lost_vs_baseline": 0,
+          "median_signed_cm": -20.17270851135254,
+          "median_absolute_cm": 20.17270851135254,
+          "any_surface_within_5cm": 0
+        },
+        "verified": {
+          "count": 3644,
+          "within_5cm": 0,
+          "within_5cm_fraction": 0.0,
+          "no_hit": 0,
+          "misplaced": 3644,
+          "recovered_vs_baseline": 0,
+          "recovered_no_hit": 0,
+          "lost_vs_baseline": 0,
+          "median_signed_cm": -23.301910400390625,
+          "median_absolute_cm": 23.301910400390625,
+          "any_surface_within_5cm": 0
+        },
+        "verified_plane": {
+          "count": 3644,
+          "within_5cm": 0,
+          "within_5cm_fraction": 0.0,
+          "no_hit": 0,
+          "misplaced": 3644,
+          "recovered_vs_baseline": 0,
+          "recovered_no_hit": 0,
+          "lost_vs_baseline": 0,
+          "median_signed_cm": -21.932458877563477,
+          "median_absolute_cm": 21.932458877563477,
+          "any_surface_within_5cm": 0
+        }
+      },
+      "weak_unconfirmed": {
+        "off": {
+          "count": 3644,
+          "within_5cm": 0,
+          "within_5cm_fraction": 0.0,
+          "no_hit": 0,
+          "misplaced": 3644,
+          "recovered_vs_baseline": 0,
+          "recovered_no_hit": 0,
+          "lost_vs_baseline": 0,
+          "median_signed_cm": -20.17270851135254,
+          "median_absolute_cm": 20.17270851135254,
+          "any_surface_within_5cm": 0
+        },
+        "verified": {
+          "count": 3644,
+          "within_5cm": 0,
+          "within_5cm_fraction": 0.0,
+          "no_hit": 0,
+          "misplaced": 3644,
+          "recovered_vs_baseline": 0,
+          "recovered_no_hit": 0,
+          "lost_vs_baseline": 0,
+          "median_signed_cm": -23.301910400390625,
+          "median_absolute_cm": 23.301910400390625,
+          "any_surface_within_5cm": 0
+        },
+        "verified_plane": {
+          "count": 3644,
+          "within_5cm": 0,
+          "within_5cm_fraction": 0.0,
+          "no_hit": 0,
+          "misplaced": 3644,
+          "recovered_vs_baseline": 0,
+          "recovered_no_hit": 0,
+          "lost_vs_baseline": 0,
+          "median_signed_cm": -21.932458877563477,
+          "median_absolute_cm": 21.932458877563477,
+          "any_surface_within_5cm": 0
+        }
+      },
+      "plane_added_only": {
+        "off": {
+          "count": 0
+        },
+        "verified": {
+          "count": 0
+        },
+        "verified_plane": {
+          "count": 0
+        }
+      }
+    }
+  },
+  "training_mean_last_20_epochs": {
+    "off": {
+      "Training PSNR (dB)": 19.629997685220506,
+      "Training RGB L1": 0.06649284925208324,
+      "Triangulation loss": 0.03306936849710635,
+      "Reprojection loss": 5.159971268971761,
+      "Weighted mono loss": 0.0,
+      "Active mono-ray fraction": 0.0,
+      "MLP learning rate": 0.0004321656001492455
+    },
+    "verified": {
+      "Training PSNR (dB)": 19.482852734459772,
+      "Training RGB L1": 0.068092848184622,
+      "Triangulation loss": 0.03148423832220336,
+      "Reprojection loss": 4.922751040591134,
+      "Weighted mono loss": 0.0001546536666260244,
+      "Active mono-ray fraction": 0.133056640625,
+      "MLP learning rate": 0.0004321656001492455
+    },
+    "verified_plane": {
+      "Training PSNR (dB)": 19.65863531165653,
+      "Training RGB L1": 0.06647742962878611,
+      "Triangulation loss": 0.0340906927944161,
+      "Reprojection loss": 5.245418441957898,
+      "Weighted mono loss": 0.00017420825040769867,
+      "Active mono-ray fraction": 0.14373643663194444,
+      "MLP learning rate": 0.0004321656001492455
+    }
+  }
+}

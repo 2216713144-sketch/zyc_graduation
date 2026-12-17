@@ -1,0 +1,231 @@
+{
+  "experiment": "D:\\learn\\exercitation\\zyc_graduation\\exp\\tnt_baseline_500_s7",
+  "results": [
+    {
+      "scene": "Barn",
+      "scan_id": 2,
+      "epoch": 500,
+      "mean_test_psnr_db": 20.277498255199013,
+      "mean_test_rgb_l1": 0.050324722193181515,
+      "mean_surface_hit_fraction": 1.0,
+      "test_views": [
+        {
+          "test_idx": 0,
+          "test_file": "000000_rgb.png",
+          "orig_name": "000001.jpg",
+          "nearest_train_idx": 0,
+          "psnr_db": 20.846098569735673,
+          "rgb_l1": 0.04905492812395096,
+          "surface_hit_fraction": 1.0
+        },
+        {
+          "test_idx": 17,
+          "test_file": "000017_rgb.png",
+          "orig_name": "000137.jpg",
+          "nearest_train_idx": 13,
+          "psnr_db": 19.675813755794447,
+          "rgb_l1": 0.04542628675699234,
+          "surface_hit_fraction": 1.0
+        },
+        {
+          "test_idx": 34,
+          "test_file": "000034_rgb.png",
+          "orig_name": "000273.jpg",
+          "nearest_train_idx": 26,
+          "psnr_db": 19.19289723702595,
+          "rgb_l1": 0.06717576831579208,
+          "surface_hit_fraction": 1.0
+        },
+        {
+          "test_idx": 51,
+          "test_file": "000051_rgb.png",
+          "orig_name": "000409.jpg",
+          "nearest_train_idx": 39,
+          "psnr_db": 21.395183458239977,
+          "rgb_l1": 0.03964190557599068,
+          "surface_hit_fraction": 1.0
+        }
+      ],
+      "mesh": {
+        "extracted": true,
+        "grid_boundary": [
+          -1.5,
+          1.5
+        ],
+        "vertices": 302586,
+        "faces": 602796,
+        "norm_ply": "D:\\learn\\exercitation\\zyc_graduation\\exp\\tnt_baseline_500_s7\\preview\\surface_Barn_ep500_norm.ply",
+        "world_ply": "D:\\learn\\exercitation\\zyc_graduation\\exp\\tnt_baseline_500_s7\\preview\\Barn_ep500_surface.ply"
+      },
+      "test_views_image": "D:\\learn\\exercitation\\zyc_graduation\\exp\\tnt_baseline_500_s7\\preview\\Barn_ep500_test_views.png"
+    },
+    {
+      "scene": "Courthouse",
+      "scan_id": 3,
+      "epoch": 500,
+      "mean_test_psnr_db": 17.081087568504525,
+      "mean_test_rgb_l1": 0.09357659798115492,
+      "mean_surface_hit_fraction": 0.9827021846064815,
+      "test_views": [
+        {
+          "test_idx": 0,
+          "test_file": "000000_rgb.png",
+          "orig_name": "000001.jpg",
+          "nearest_train_idx": 0,
+          "psnr_db": 15.999456293742584,
+          "rgb_l1": 0.1076003909111023,
+          "surface_hit_fraction": 0.9883777006172839
+        },
+        {
+          "test_idx": 46,
+          "test_file": "000046_rgb.png",
+          "orig_name": "000369.jpg",
+          "nearest_train_idx": 13,
+          "psnr_db": 15.402606020588177,
+          "rgb_l1": 0.1299462467432022,
+          "surface_hit_fraction": 0.9461926118827161
+        },
+        {
+          "test_idx": 92,
+          "test_file": "000092_rgb.png",
+          "orig_name": "000737.jpg",
+          "nearest_train_idx": 26,
+          "psnr_db": 19.562525738475,
+          "rgb_l1": 0.05776802822947502,
+          "surface_hit_fraction": 0.999951774691358
+        },
+        {
+          "test_idx": 138,
+          "test_file": "000138_rgb.png",
+          "orig_name": "001105.jpg",
+          "nearest_train_idx": 39,
+          "psnr_db": 17.359762221212335,
+          "rgb_l1": 0.07899172604084015,
+          "surface_hit_fraction": 0.9962866512345679
+        }
+      ],
+      "mesh": {
+        "extracted": true,
+        "grid_boundary": [
+          -1.5,
+          1.5
+        ],
+        "vertices": 387343,
+        "faces": 769796,
+        "norm_ply": "D:\\learn\\exercitation\\zyc_graduation\\exp\\tnt_baseline_500_s7\\preview\\surface_Courthouse_ep500_norm.ply",
+        "world_ply": "D:\\learn\\exercitation\\zyc_graduation\\exp\\tnt_baseline_500_s7\\preview\\Courthouse_ep500_surface.ply"
+      },
+      "test_views_image": "D:\\learn\\exercitation\\zyc_graduation\\exp\\tnt_baseline_500_s7\\preview\\Courthouse_ep500_test_views.png"
+    },
+    {
+      "scene": "Church",
+      "scan_id": 1,
+      "epoch": 500,
+      "mean_test_psnr_db": 16.208370471418224,
+      "mean_test_rgb_l1": 0.10466467309743166,
+      "mean_surface_hit_fraction": 0.0,
+      "test_views": [
+        {
+          "test_idx": 0,
+          "test_file": "000000_rgb.png",
+          "orig_name": "000001.jpg",
+          "nearest_train_idx": 0,
+          "psnr_db": 16.38428069667311,
+          "rgb_l1": 0.10594993084669113,
+          "surface_hit_fraction": 0.0
+        },
+        {
+          "test_idx": 21,
+          "test_file": "000021_rgb.png",
+          "orig_name": "000169.jpg",
+          "nearest_train_idx": 13,
+          "psnr_db": 18.46154595601009,
+          "rgb_l1": 0.06002863869071007,
+          "surface_hit_fraction": 0.0
+        },
+        {
+          "test_idx": 42,
+          "test_file": "000042_rgb.png",
+          "orig_name": "000337.jpg",
+          "nearest_train_idx": 26,
+          "psnr_db": 15.404214760668767,
+          "rgb_l1": 0.11292248964309692,
+          "surface_hit_fraction": 0.0
+        },
+        {
+          "test_idx": 63,
+          "test_file": "000063_rgb.png",
+          "orig_name": "000598.jpg",
+          "nearest_train_idx": 1,
+          "psnr_db": 14.58344047232093,
+          "rgb_l1": 0.13975763320922852,
+          "surface_hit_fraction": 0.0
+        }
+      ],
+      "mesh": {
+        "extracted": false,
+        "grid_boundary": null
+      },
+      "test_views_image": "D:\\learn\\exercitation\\zyc_graduation\\exp\\tnt_baseline_500_s7\\preview\\Church_ep500_test_views.png"
+    },
+    {
+      "scene": "Church",
+      "scan_id": 1,
+      "epoch": 200,
+      "mean_test_psnr_db": 15.232836674422034,
+      "mean_test_rgb_l1": 0.127944128587842,
+      "mean_surface_hit_fraction": 1.0,
+      "test_views": [
+        {
+          "test_idx": 0,
+          "test_file": "000000_rgb.png",
+          "orig_name": "000001.jpg",
+          "nearest_train_idx": 0,
+          "psnr_db": 14.340490445320512,
+          "rgb_l1": 0.1403696984052658,
+          "surface_hit_fraction": 1.0
+        },
+        {
+          "test_idx": 21,
+          "test_file": "000021_rgb.png",
+          "orig_name": "000169.jpg",
+          "nearest_train_idx": 13,
+          "psnr_db": 18.216592445781508,
+          "rgb_l1": 0.06578170508146286,
+          "surface_hit_fraction": 1.0
+        },
+        {
+          "test_idx": 42,
+          "test_file": "000042_rgb.png",
+          "orig_name": "000337.jpg",
+          "nearest_train_idx": 26,
+          "psnr_db": 15.082991099402838,
+          "rgb_l1": 0.13039082288742065,
+          "surface_hit_fraction": 1.0
+        },
+        {
+          "test_idx": 63,
+          "test_file": "000063_rgb.png",
+          "orig_name": "000598.jpg",
+          "nearest_train_idx": 1,
+          "psnr_db": 13.291272707183273,
+          "rgb_l1": 0.17523428797721863,
+          "surface_hit_fraction": 1.0
+        }
+      ],
+      "mesh": {
+        "extracted": true,
+        "grid_boundary": [
+          -1.5,
+          1.5
+        ],
+        "vertices": 93846,
+        "faces": 187692,
+        "norm_ply": "D:\\learn\\exercitation\\zyc_graduation\\exp\\tnt_baseline_500_s7\\preview\\surface_Church_ep200_norm.ply",
+        "world_ply": "D:\\learn\\exercitation\\zyc_graduation\\exp\\tnt_baseline_500_s7\\preview\\Church_ep200_surface.ply"
+      },
+      "test_views_image": "D:\\learn\\exercitation\\zyc_graduation\\exp\\tnt_baseline_500_s7\\preview\\Church_ep200_test_views.png"
+    }
+  ],
+  "meshes_preview": "D:\\learn\\exercitation\\zyc_graduation\\exp\\tnt_baseline_500_s7\\preview\\meshes_3d_preview.png"
+}

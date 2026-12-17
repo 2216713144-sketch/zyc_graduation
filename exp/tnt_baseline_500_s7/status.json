@@ -1,0 +1,44 @@
+﻿{
+    "mode":  "off",
+    "seed":  7,
+    "epochs":  500,
+    "run_order":  [
+                      "Barn",
+                      "Courthouse",
+                      "Church"
+                  ],
+    "status":  "complete",
+    "scenes":  {
+                   "Barn":  {
+                                "scan_id":  2,
+                                "conf":  "confs/outdoor_building_mono.conf",
+                                "exp_prefix":  "outdoor_building_mono",
+                                "status":  "complete",
+                                "log":  "D:\\learn\\exercitation\\zyc_graduation\\exp\\tnt_baseline_500_s7\\Barn_off.log",
+                                "started_at":  "2026-12-14T15:34:45.6205634+08:00",
+                                "directory":  "D:\\learn\\exercitation\\zyc_graduation\\exp\\tnt_baseline_500_s7\\outdoor_building_mono_off_2\\2026_12_14_15_34_55",
+                                "completed_at":  "2026-12-14T18:07:13.2154758+08:00"
+                            },
+                   "Courthouse":  {
+                                      "scan_id":  3,
+                                      "conf":  "confs/outdoor_building_mono.conf",
+                                      "exp_prefix":  "outdoor_building_mono",
+                                      "status":  "complete",
+                                      "log":  "D:\\learn\\exercitation\\zyc_graduation\\exp\\tnt_baseline_500_s7\\Courthouse_off.log",
+                                      "started_at":  "2026-12-14T18:08:43.5024108+08:00",
+                                      "directory":  "D:\\learn\\exercitation\\zyc_graduation\\exp\\tnt_baseline_500_s7\\outdoor_building_mono_off_3\\2026_12_14_18_08_52",
+                                      "completed_at":  "2026-12-14T19:51:37.8379276+08:00"
+                                  },
+                   "Church":  {
+                                  "scan_id":  1,
+                                  "conf":  "confs/church_mono.conf",
+                                  "exp_prefix":  "church_mono",
+                                  "status":  "complete",
+                                  "log":  "D:\\learn\\exercitation\\zyc_graduation\\exp\\tnt_baseline_500_s7\\Church_off.log",
+                                  "started_at":  "2026-12-14T19:51:37.8394740+08:00",
+                                  "directory":  "D:\\learn\\exercitation\\zyc_graduation\\exp\\tnt_baseline_500_s7\\church_mono_off_1\\2026_12_14_19_51_46",
+                                  "completed_at":  "2026-12-14T21:17:23.2522594+08:00"
+                              }
+               },
+    "completed_at":  "2026-12-14T21:17:23.2540975+08:00"
+}
