@@ -332,26 +332,35 @@ class MonoSDFLoss(nn.Module):
             certainty = certainty.squeeze(-1) # 1, batch_size
             cert_mask = (certainty > self.cert_thresh).float()
 
-            reproj_loss = torch.zeros(1).cuda()
-            tri_depth_loss = torch.zeros(1).cuda()
+            reproj_loss = torch.zeros((), device=rgb_loss.device)
+            tri_depth_loss = torch.zeros((), device=rgb_loss.device)
 
             if cert_mask.sum() > 0:
+                weight_base = cert_mask * certainty
                 if self.use_sampson:
-                    ''' reprojection loss '''
-                    reproj_loss = ((uv_diff_norm) * sampson_weight.detach() * cert_mask * certainty).sum() / cert_mask.sum() # + self.euc_weight * surface_points_norm + (torch.sigmoid(reproj_sampson_dist) * 2 - 1.)
+                    weight_base = weight_base * sampson_weight.detach()
+                valid_reproj = torch.isfinite(uv_diff_norm) & torch.isfinite(weight_base)
+                if 'reproj_valid' in model_outputs:
+                    valid_reproj = valid_reproj & model_outputs['reproj_valid'].detach().to(valid_reproj.device)
+                reproj_den = (cert_mask * valid_reproj.float()).sum()
+                if reproj_den > 0:
+                    safe_uv = torch.where(valid_reproj, uv_diff_norm, torch.zeros_like(uv_diff_norm))
+                    safe_w = torch.where(valid_reproj, weight_base, torch.zeros_like(weight_base))
+                    reproj_loss = (safe_uv * safe_w).sum() / reproj_den
 
-                    ''' triangulation depth loss '''
-                    tri_depth_loss = (tri_depth_values * sampson_weight.detach() * cert_mask * certainty).sum() / cert_mask.sum() #
+                valid_tri = torch.isfinite(tri_depth_values) & torch.isfinite(weight_base)
+                tri_den = (cert_mask * valid_tri.float()).sum()
+                if tri_den > 0:
+                    safe_tri = torch.where(valid_tri, tri_depth_values, torch.zeros_like(tri_depth_values))
+                    safe_w_tri = torch.where(valid_tri, weight_base, torch.zeros_like(weight_base))
+                    tri_depth_loss = (safe_tri * safe_w_tri).sum() / tri_den
 
-                else:
-                    reproj_loss = (uv_diff_norm * cert_mask * certainty).sum() / cert_mask.sum() # + self.euc_weight * surface_points_norm + (torch.sigmoid(reproj_sampson_dist) * 2 - 1.)
-                    tri_depth_loss = (tri_depth_values * cert_mask * certainty).sum() / cert_mask.sum()
+                if torch.isfinite(reproj_loss):
+                    loss = loss + decay * self.reproj_weight * reproj_loss
+                if torch.isfinite(tri_depth_loss):
+                    loss = loss + decay * self.tri_depth_weight * tri_depth_loss
 
-                if not reproj_loss.isnan():
-                    loss += decay * self.reproj_weight * reproj_loss
-                if not tri_depth_loss.isnan():
-                    loss += decay * self.tri_depth_weight * tri_depth_loss
-
+            output['loss'] = loss
             output['reproj_loss'] = reproj_loss
             output['tri_depth_loss'] = tri_depth_loss
 

@@ -82,7 +82,7 @@ def get_camera_params(uv, pose, intrinsics):
     return ray_dirs, cam_loc
 
 
-def world_to_cam(world_coords, pose, intrinsics):
+def world_to_cam(world_coords, pose, intrinsics, return_depth=False, min_z=1e-4):
     '''
     world_coords: (1, batch_size, 3)
     pose: (1, 4, 4)
@@ -102,7 +102,13 @@ def world_to_cam(world_coords, pose, intrinsics):
 
     # import ipdb; ipdb.set_trace()
 
-    return uv_cal[..., :2] / uv_cal[..., 2:3]
+    z = uv_cal[..., 2:3]
+    if return_depth:
+        safe_z = torch.where(z > min_z, z, torch.ones_like(z))
+        return uv_cal[..., :2] / safe_z, z.squeeze(-1)
+
+    safe_z = torch.where(z.abs() < 1e-4, torch.where(z >= 0, torch.full_like(z, 1e-4), torch.full_like(z, -1e-4)), z)
+    return uv_cal[..., :2] / safe_z
 
 
 def get_camera_for_plot(pose):

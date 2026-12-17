@@ -176,11 +176,95 @@ def test_plane_fill():
     check('plane is skipped without support in two views', not any(x.any() for x in result))
 
 
+def test_behind_camera_reproj_guard():
+    try:
+        import torch
+    except ImportError:
+        print('[SKIP] torch not installed; skipping behind-camera reproj guard test')
+        return
+    from utils import rend_util
+
+    pose = torch.eye(4).unsqueeze(0)
+    intrinsics = torch.tensor([[[100., 0., 50., 0.],
+                                [0., 100., 50., 0.],
+                                [0., 0., 1., 0.],
+                                [0., 0., 0., 1.]]])
+    world_coords = torch.tensor([[[0.1, -0.2, 2.0],
+                                  [0.5, 0.5, -0.5],
+                                  [0.5, -0.5, 1e-6],
+                                  [0.3, 0.4, 0.0]]], requires_grad=True)
+    target_uv = torch.tensor([[[50., 50.],
+                               [50., 50.],
+                               [50., 50.],
+                               [50., 50.]]])
+
+    proj_uv, proj_z = rend_util.world_to_cam(
+        world_coords, pose, intrinsics, return_depth=True, min_z=0.05
+    )
+    valid_reproj = (proj_z > 0.05).detach()
+    uv_diff = torch.norm(proj_uv - target_uv, dim=-1)
+    masked_loss = torch.where(valid_reproj, uv_diff, torch.zeros_like(uv_diff)).sum() / valid_reproj.float().sum()
+    masked_loss.backward()
+
+    expected_uv0 = torch.tensor([100. * (0.1 / 2.0) + 50., 100. * (-0.2 / 2.0) + 50.])
+    expected_err0 = torch.norm(expected_uv0 - target_uv[0, 0]).item()
+
+    check('world_to_cam returns exact depths and mask for mixed points',
+          torch.allclose(proj_z, torch.tensor([[2.0, -0.5, 1e-6, 0.0]]))
+          and torch.equal(valid_reproj, torch.tensor([[True, False, False, False]])))
+    check('masked loss keeps only valid front point error',
+          torch.isfinite(masked_loss) and abs(masked_loss.item() - expected_err0) < 1e-4)
+    check('gradients are finite and zero for behind-camera / zero-z points',
+          torch.isfinite(world_coords.grad).all()
+          and world_coords.grad[0, 0].abs().sum().item() > 0
+          and torch.equal(world_coords.grad[0, 1:], torch.zeros(3, 3)))
+
+    if torch.cuda.is_available():
+        from model.loss import MonoSDFLoss
+        L = MonoSDFLoss('torch.nn.L1Loss', 0.1, reproj_weight=0.01, tri_depth_weight=0.01, cert_thresh=0.5)
+        rgb_vals = torch.full((4, 3), 0.5, device='cuda', requires_grad=True)
+        grad_theta = torch.ones((4, 3), device='cuda', requires_grad=True)
+        grad_theta_nei = torch.ones((4, 3), device='cuda', requires_grad=True)
+        normal_map = torch.tensor([[0., 0., 1.]] * 4, device='cuda', requires_grad=True)
+        sdf = torch.cat([torch.ones((4, 1), device='cuda'), -torch.ones((4, 1), device='cuda')], dim=-1)
+        uv_diff_norm = torch.full((1, 4), 9000.0, device='cuda', requires_grad=True)
+        tri_depth_values = torch.full((1, 4), 0.2, device='cuda', requires_grad=True)
+        model_outputs = {
+            'rgb_values': rgb_vals,
+            'grad_theta': grad_theta,
+            'grad_theta_nei': grad_theta_nei,
+            'normal_map': normal_map,
+            'depth_values': torch.ones((4, 1), device='cuda'),
+            'sdf': sdf,
+            'uv_diff_norm': uv_diff_norm,
+            'tri_depth_values': tri_depth_values,
+            'certainty': torch.full((1, 4, 1), 0.9, device='cuda'),
+            'sampson_weight': torch.ones((1, 4), device='cuda'),
+            'reproj_valid': torch.zeros((1, 4), dtype=torch.bool, device='cuda'),
+        }
+        ground_truth = {
+            'rgb': torch.zeros((1, 4, 3), device='cuda'),
+            'normal': torch.tensor([[[0., 0., 1.]] * 4], device='cuda'),
+            'depth': torch.ones((1, 4, 1), device='cuda'),
+            'mask': torch.ones((1, 4, 1), device='cuda'),
+        }
+        out = L(model_outputs, ground_truth, epoch=1)
+        out['loss'].backward()
+        check('MonoSDFLoss handles all-invalid reproj_valid without shape error',
+              out['loss'].ndim == 0 and torch.isfinite(out['loss'])
+              and out['reproj_loss'].ndim == 0 and out['reproj_loss'].item() == 0.0
+              and out['tri_depth_loss'].ndim == 0
+              and (uv_diff_norm.grad is None or torch.equal(uv_diff_norm.grad, torch.zeros_like(uv_diff_norm))))
+    else:
+        print('[SKIP] CUDA not available; skipping MonoSDFLoss zero-valid reproj check')
+
+
 if __name__ == '__main__':
     test_alignment()
     test_weights()
     test_cross_view_verification()
     test_loss_torch()
     test_plane_fill()
+    test_behind_camera_reproj_guard()
     print('\nALL PASSED' if not check.failed else '\nSOME TESTS FAILED')
     sys.exit(1 if check.failed else 0)

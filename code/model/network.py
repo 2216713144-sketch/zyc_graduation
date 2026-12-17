@@ -517,8 +517,14 @@ class MonoSDFNetwork(nn.Module):
             ''' calculate surface normals '''
             match_surface_points = match_cam_loc + match_depth_values * match_ray_dirs # batch_size, 3
 
-            main2match_uv = rend_util.world_to_cam(surface_points.unsqueeze(0), match_pose, match_intrinsics)
-            match2main_uv = rend_util.world_to_cam(match_surface_points.unsqueeze(0), pose, intrinsics)
+            reproj_min_z = 0.05
+            main2match_uv, main2match_z = rend_util.world_to_cam(
+                surface_points.unsqueeze(0), match_pose, match_intrinsics, return_depth=True, min_z=reproj_min_z
+            )
+            match2main_uv, match2main_z = rend_util.world_to_cam(
+                match_surface_points.unsqueeze(0), pose, intrinsics, return_depth=True, min_z=reproj_min_z
+            )
+            reproj_valid = (main2match_z > reproj_min_z) & (match2main_z > reproj_min_z)
 
             ''' sampson weight & reprojection sampson dist '''
             with torch.no_grad():
@@ -559,6 +565,7 @@ class MonoSDFNetwork(nn.Module):
                                   torch.abs(match_depth_values / match_depth_tri - 1)
 
             output['uv_diff_norm'] = uv_diff_norm
+            output['reproj_valid'] = reproj_valid.detach()
             output['certainty'] = input['certainty']
             output['tri_depth_values'] = tri_depth_values
 
