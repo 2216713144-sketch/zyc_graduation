@@ -1,0 +1,406 @@
+{
+  "scene_count": 23,
+  "training_views": 456,
+  "held_out_views": 269,
+  "scenes": [
+    {
+      "dataset": "ScanNet",
+      "scene": "scan9",
+      "scan_id": 9,
+      "config": "code/confs/scannet_mono.conf",
+      "path": "data/ScanNet/scan9",
+      "image_size_hw": [
+        468,
+        624
+      ],
+      "training_views": 15,
+      "held_out_views": null,
+      "min_high_confidence_matches": 69120,
+      "mono_aligned_views": 15,
+      "use": "real_indoor"
+    },
+    {
+      "dataset": "ScanNet",
+      "scene": "scan50",
+      "scan_id": 50,
+      "config": "code/confs/scannet_mono.conf",
+      "path": "data/ScanNet/scan50",
+      "image_size_hw": [
+        468,
+        624
+      ],
+      "training_views": 18,
+      "held_out_views": null,
+      "min_high_confidence_matches": 7511,
+      "mono_aligned_views": 18,
+      "use": "real_indoor"
+    },
+    {
+      "dataset": "ScanNet",
+      "scene": "scan84",
+      "scan_id": 84,
+      "config": "code/confs/scannet_mono.conf",
+      "path": "data/ScanNet/scan84",
+      "image_size_hw": [
+        468,
+        624
+      ],
+      "training_views": 18,
+      "held_out_views": null,
+      "min_high_confidence_matches": 1795,
+      "mono_aligned_views": 18,
+      "use": "real_indoor"
+    },
+    {
+      "dataset": "ScanNet",
+      "scene": "scan85",
+      "scan_id": 85,
+      "config": "code/confs/scannet_mono.conf",
+      "path": "data/ScanNet/scan85",
+      "image_size_hw": [
+        468,
+        624
+      ],
+      "training_views": 16,
+      "held_out_views": null,
+      "min_high_confidence_matches": 56746,
+      "mono_aligned_views": 16,
+      "use": "real_indoor"
+    },
+    {
+      "dataset": "ScanNet",
+      "scene": "scan580",
+      "scan_id": 580,
+      "config": "code/confs/scannet_mono.conf",
+      "path": "data/ScanNet/scan580",
+      "image_size_hw": [
+        468,
+        624
+      ],
+      "training_views": 20,
+      "held_out_views": null,
+      "min_high_confidence_matches": 31104,
+      "mono_aligned_views": 19,
+      "use": "real_indoor"
+    },
+    {
+      "dataset": "ScanNet",
+      "scene": "scan710",
+      "scan_id": 710,
+      "config": "code/confs/scannet_mono.conf",
+      "path": "data/ScanNet/scan710",
+      "image_size_hw": [
+        468,
+        624
+      ],
+      "training_views": 18,
+      "held_out_views": null,
+      "min_high_confidence_matches": 15395,
+      "mono_aligned_views": 17,
+      "use": "real_indoor"
+    },
+    {
+      "dataset": "ScanNet",
+      "scene": "scan721",
+      "scan_id": 721,
+      "config": "code/confs/scannet_mono.conf",
+      "path": "data/ScanNet/scan721",
+      "image_size_hw": [
+        468,
+        624
+      ],
+      "training_views": 18,
+      "held_out_views": null,
+      "min_high_confidence_matches": 12354,
+      "mono_aligned_views": 18,
+      "use": "real_indoor"
+    },
+    {
+      "dataset": "ScanNet",
+      "scene": "scan738",
+      "scan_id": 738,
+      "config": "code/confs/scannet_mono.conf",
+      "path": "data/ScanNet/scan738",
+      "image_size_hw": [
+        468,
+        624
+      ],
+      "training_views": 15,
+      "held_out_views": null,
+      "min_high_confidence_matches": 47762,
+      "mono_aligned_views": 15,
+      "use": "real_indoor"
+    },
+    {
+      "dataset": "ScanNet",
+      "scene": "scan758",
+      "scan_id": 758,
+      "config": "code/confs/scannet_mono.conf",
+      "path": "data/ScanNet/scan758",
+      "image_size_hw": [
+        468,
+        624
+      ],
+      "training_views": 20,
+      "held_out_views": null,
+      "min_high_confidence_matches": 37518,
+      "mono_aligned_views": 20,
+      "use": "real_indoor"
+    },
+    {
+      "dataset": "ScanNet",
+      "scene": "scan781",
+      "scan_id": 781,
+      "config": "code/confs/scannet_mono.conf",
+      "path": "data/ScanNet/scan781",
+      "image_size_hw": [
+        468,
+        624
+      ],
+      "training_views": 18,
+      "held_out_views": null,
+      "min_high_confidence_matches": 64474,
+      "mono_aligned_views": 18,
+      "use": "real_indoor"
+    },
+    {
+      "dataset": "Replica",
+      "scene": "scan1",
+      "scan_id": 1,
+      "config": "code/confs/replica_mono.conf",
+      "path": "data/Replica/scan1",
+      "image_size_hw": [
+        340,
+        600
+      ],
+      "training_views": 10,
+      "held_out_views": null,
+      "min_high_confidence_matches": 46314,
+      "mono_aligned_views": 10,
+      "use": "replica_indoor"
+    },
+    {
+      "dataset": "Replica",
+      "scene": "scan2",
+      "scan_id": 2,
+      "config": "code/confs/replica_mono.conf",
+      "path": "data/Replica/scan2",
+      "image_size_hw": [
+        340,
+        600
+      ],
+      "training_views": 10,
+      "held_out_views": null,
+      "min_high_confidence_matches": 25417,
+      "mono_aligned_views": 10,
+      "use": "replica_indoor"
+    },
+    {
+      "dataset": "Replica",
+      "scene": "scan3",
+      "scan_id": 3,
+      "config": "code/confs/replica_mono.conf",
+      "path": "data/Replica/scan3",
+      "image_size_hw": [
+        340,
+        600
+      ],
+      "training_views": 10,
+      "held_out_views": null,
+      "min_high_confidence_matches": 61658,
+      "mono_aligned_views": 10,
+      "use": "replica_indoor"
+    },
+    {
+      "dataset": "Replica",
+      "scene": "scan4",
+      "scan_id": 4,
+      "config": "code/confs/replica_mono.conf",
+      "path": "data/Replica/scan4",
+      "image_size_hw": [
+        340,
+        600
+      ],
+      "training_views": 10,
+      "held_out_views": null,
+      "min_high_confidence_matches": 37301,
+      "mono_aligned_views": 10,
+      "use": "replica_indoor"
+    },
+    {
+      "dataset": "Replica",
+      "scene": "scan5",
+      "scan_id": 5,
+      "config": "code/confs/replica_mono.conf",
+      "path": "data/Replica/scan5",
+      "image_size_hw": [
+        340,
+        600
+      ],
+      "training_views": 10,
+      "held_out_views": null,
+      "min_high_confidence_matches": 57512,
+      "mono_aligned_views": 10,
+      "use": "replica_indoor"
+    },
+    {
+      "dataset": "Replica",
+      "scene": "scan6",
+      "scan_id": 6,
+      "config": "code/confs/replica_mono.conf",
+      "path": "data/Replica/scan6",
+      "image_size_hw": [
+        340,
+        600
+      ],
+      "training_views": 10,
+      "held_out_views": null,
+      "min_high_confidence_matches": 40479,
+      "mono_aligned_views": 10,
+      "use": "replica_indoor"
+    },
+    {
+      "dataset": "Replica",
+      "scene": "scan7",
+      "scan_id": 7,
+      "config": "code/confs/replica_mono.conf",
+      "path": "data/Replica/scan7",
+      "image_size_hw": [
+        340,
+        600
+      ],
+      "training_views": 10,
+      "held_out_views": null,
+      "min_high_confidence_matches": 56193,
+      "mono_aligned_views": 10,
+      "use": "replica_indoor"
+    },
+    {
+      "dataset": "Replica",
+      "scene": "scan8",
+      "scan_id": 8,
+      "config": "code/confs/replica_mono.conf",
+      "path": "data/Replica/scan8",
+      "image_size_hw": [
+        340,
+        600
+      ],
+      "training_views": 10,
+      "held_out_views": null,
+      "min_high_confidence_matches": 52582,
+      "mono_aligned_views": 10,
+      "use": "replica_indoor"
+    },
+    {
+      "dataset": "TanksAndTemples",
+      "scene": "Church",
+      "scan_id": 1,
+      "config": "code/confs/church_mono.conf",
+      "path": "data/TanksAndTemples/scan1",
+      "image_size_hw": [
+        216,
+        384
+      ],
+      "training_views": 40,
+      "held_out_views": 64,
+      "min_high_confidence_matches": 1556,
+      "mono_aligned_views": 40,
+      "use": "outdoor_building",
+      "geometry_reference": null,
+      "geometry_reference_status": "official_download_quota_exceeded"
+    },
+    {
+      "dataset": "TanksAndTemples",
+      "scene": "Barn",
+      "scan_id": 2,
+      "config": "code/confs/church_mono.conf",
+      "path": "data/TanksAndTemples/scan2",
+      "image_size_hw": [
+        216,
+        384
+      ],
+      "training_views": 40,
+      "held_out_views": 52,
+      "min_high_confidence_matches": 3725,
+      "mono_aligned_views": 40,
+      "use": "outdoor_building",
+      "geometry_reference": null,
+      "geometry_reference_status": "official_download_quota_exceeded"
+    },
+    {
+      "dataset": "TanksAndTemples",
+      "scene": "Courthouse",
+      "scan_id": 3,
+      "config": "code/confs/church_mono.conf",
+      "path": "data/TanksAndTemples/scan3",
+      "image_size_hw": [
+        216,
+        384
+      ],
+      "training_views": 40,
+      "held_out_views": 139,
+      "min_high_confidence_matches": 1045,
+      "mono_aligned_views": 40,
+      "use": "outdoor_building",
+      "geometry_reference": null,
+      "geometry_reference_status": "official_download_quota_exceeded"
+    },
+    {
+      "dataset": "DTU",
+      "scene": "scan24",
+      "scan_id": 24,
+      "config": "code/confs/dtu_building_mono.conf",
+      "path": "data/DTU/scan24",
+      "image_size_hw": [
+        288,
+        384
+      ],
+      "training_views": 40,
+      "held_out_views": 7,
+      "min_high_confidence_matches": 16411,
+      "mono_aligned_views": 40,
+      "use": "architectural_model",
+      "geometry_reference": [
+        "DTU/evaluation/Points/stl/stl024_total.ply",
+        "DTU/evaluation/ObsMask/ObsMask24_10.mat",
+        "DTU/evaluation/ObsMask/Plane24.mat"
+      ],
+      "geometry_reference_missing": []
+    },
+    {
+      "dataset": "DTU",
+      "scene": "scan40",
+      "scan_id": 40,
+      "config": "code/confs/dtu_building_mono.conf",
+      "path": "data/DTU/scan40",
+      "image_size_hw": [
+        288,
+        384
+      ],
+      "training_views": 40,
+      "held_out_views": 7,
+      "min_high_confidence_matches": 45225,
+      "mono_aligned_views": 40,
+      "use": "architectural_model",
+      "geometry_reference": [
+        "DTU/evaluation/Points/stl/stl040_total.ply",
+        "DTU/evaluation/ObsMask/ObsMask40_10.mat",
+        "DTU/evaluation/ObsMask/Plane40.mat"
+      ],
+      "geometry_reference_missing": []
+    }
+  ],
+  "sources": {
+    "ScanNet_and_Replica": "https://github.com/yulunwu0108/Sparis",
+    "Barn_and_Courthouse": "https://huggingface.co/datasets/nerfbaselines/nerfbaselines-data/tree/main/tanksandtemples",
+    "Church": "https://huggingface.co/datasets/rishitdagli/nerf-gs-datasets/tree/main/church",
+    "DTU_images_and_cameras": "https://github.com/autonomousvision/monosdf/blob/main/scripts/download_dataset.sh",
+    "DTU_geometry": "https://roboimagedata.compute.dtu.dk/?page_id=36"
+  },
+  "unavailable": [
+    {
+      "subset": "campus_buildings",
+      "reason": "source files not available in this workspace"
+    }
+  ]
+}

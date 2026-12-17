@@ -128,8 +128,11 @@ dmypy.json
 # Pyre type checker
 .pyre/
 
-# 本地数据、模型和训练/评估产物。可复用脚本放在 code/tools/，摘要和插图放在 docs/。
-/data/
+# 数据集清单随代码提交，其余训练数据保存在本地。
+/data/*
+!/data/reconstruction_dataset.json
+
+# 本地模型和训练/评估产物。可复用脚本放在 code/tools/，摘要和插图放在 docs/。
 /exp/
 /exps*/
 /evals*/
