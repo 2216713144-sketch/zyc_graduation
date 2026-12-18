@@ -116,11 +116,11 @@ class SceneDataset(torch.utils.data.Dataset):
 
         return tuple(all_parsed)
 
-    def change_sampling_idx(self, sampling_size):
+    def change_sampling_idx(self, sampling_size, generator=None):
         if sampling_size == -1:
             self.sampling_idx = None
         else:
-            self.sampling_idx = torch.randperm(self.total_pixels)[:sampling_size]
+            self.sampling_idx = torch.randperm(self.total_pixels, generator=generator)[:sampling_size]
 
     def get_scale_mat(self):
         return np.load(self.cam_file)['scale_mat_0']
@@ -443,11 +443,11 @@ class SceneDatasetDN(torch.utils.data.Dataset):
 
         return tuple(all_parsed)
 
-    def change_sampling_idx(self, sampling_size):
+    def change_sampling_idx(self, sampling_size, generator=None):
         if sampling_size == -1:
             self.sampling_idx = None
         else:
-            self.sampling_idx = torch.randperm(self.total_pixels)[:sampling_size]
+            self.sampling_idx = torch.randperm(self.total_pixels, generator=generator)[:sampling_size]
 
     def get_scale_mat(self):
         return np.load(self.cam_file)['scale_mat_0']

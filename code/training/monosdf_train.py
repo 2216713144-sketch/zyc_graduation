@@ -1,4 +1,6 @@
 import os
+import hashlib
+import json
 from datetime import datetime
 import math
 from pathlib import Path
@@ -118,7 +120,13 @@ class MonoSDFTrainRunner():
         if self.stop_after_epoch is not None and not 0 < self.stop_after_epoch <= self.nepochs:
             raise ValueError('--stop_after_epoch must be within the configured training duration')
 
+        # Adaptive ray sampling draws a variable number of random values.
+        # Keep image permutations and pixel indices independent of those draws.
+        self.seed = seed
+        self.image_rng = torch.Generator() if seed is not None else None
+        self.pixel_rng = torch.Generator() if seed is not None else None
         self.train_dataloader = torch.utils.data.DataLoader(self.train_dataset,
+                                                            generator=self.image_rng,
                                                             batch_size=self.batch_size,
                                                             shuffle=True,
                                                             collate_fn=self.train_dataset.collate_fn,
@@ -270,9 +278,19 @@ class MonoSDFTrainRunner():
                         )
 
                 self.model.train()
-            self.train_dataset.change_sampling_idx(self.num_pixels)
+            if self.seed is not None:
+                self.image_rng.manual_seed(self.seed + 2 * epoch)
+                self.pixel_rng.manual_seed(self.seed + 2 * epoch + 1)
+            self.train_dataset.change_sampling_idx(self.num_pixels, generator=self.pixel_rng)
 
             for data_index, (indices, model_input, ground_truth) in enumerate(self.train_dataloader):
+                if self.seed is not None:
+                    # Audit the actual pixel order without consuming any random numbers.
+                    uv = model_input['uv'].contiguous().numpy()
+                    sample = dict(step=self.iter_step + 1, images=indices.tolist(),
+                                  pixels=int(uv.shape[1]), uv_sha256=hashlib.sha256(uv.tobytes()).hexdigest())
+                    with Path(self.expdir, self.timestamp, 'sampling.jsonl').open('a', encoding='utf8') as f:
+                        f.write(json.dumps(sample) + '\n')
                 model_input["intrinsics"] = model_input["intrinsics"].cuda()
                 model_input["uv"] = model_input["uv"].cuda()
                 model_input['pose'] = model_input['pose'].cuda()
@@ -320,13 +338,17 @@ class MonoSDFTrainRunner():
                 self.writer.add_scalar('Statistics/beta', self.model.density.get_beta().item(), self.iter_step) # module.
                 self.writer.add_scalar('Statistics/alpha', 1. / self.model.density.get_beta().item(), self.iter_step) # module.
                 self.writer.add_scalar('Statistics/psnr', psnr.item(), self.iter_step)
+                with torch.no_grad():
+                    sdf = model_outputs['sdf']
+                    hits = ((sdf[:, :-1] < 0) != (sdf[:, 1:] < 0)).any(dim=1)
+                    self.writer.add_scalar('Statistics/surface_hit_fraction', hits.float().mean().item(), self.iter_step)
 
                 if self.Grid_MLP:
                     self.writer.add_scalar('Statistics/lr0', self.optimizer.param_groups[0]['lr'], self.iter_step)
                     self.writer.add_scalar('Statistics/lr1', self.optimizer.param_groups[1]['lr'], self.iter_step)
                     self.writer.add_scalar('Statistics/lr2', self.optimizer.param_groups[2]['lr'], self.iter_step)
 
-                self.train_dataset.change_sampling_idx(self.num_pixels)
+                self.train_dataset.change_sampling_idx(self.num_pixels, generator=self.pixel_rng)
                 self.scheduler.step()
 
         self.save_checkpoints(epoch)
